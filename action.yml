@@ -1,0 +1,56 @@
+name: 安装项目
+description: 使用现有 Windows 客户端目录生成安装器或导出界面对照图
+inputs:
+  version:
+    description: 客户端版本
+    required: true
+  image:
+    description: 已准备好的 ChenovaOreachControl 目录
+    default: build/beta-image/ChenovaOreachControl
+  screenshots:
+    description: 只生成安装器对比图
+    default: 'false'
+  release_notes:
+    description: 升级说明
+    default: ''
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@v5
+      with:
+        python-version: '3.12'
+    - uses: actions/setup-dotnet@v4
+      with:
+        dotnet-version: '8.0.x'
+    - uses: actions/cache@v4
+      with:
+        path: ~/.nuget/packages
+        key: ${{ runner.os }}-wix5-dotnet8-nuget-v1
+    - name: 制作双安装范围 MSI 和单文件安装器
+      if: inputs.screenshots != 'true'
+      shell: bash
+      env:
+        VERSION: ${{ inputs.version }}
+        IMAGE: ${{ inputs.image }}
+        OREACH_RELEASE_NOTES: ${{ inputs.release_notes }}
+        PYTHONUTF8: '1'
+      run: python "$GITHUB_ACTION_PATH/windows_installer.py" --version "$VERSION" --image "$IMAGE" --output dist
+    - name: 导出 WPF 和原型对照图
+      if: inputs.screenshots == 'true'
+      shell: bash
+      env:
+        VERSION: ${{ inputs.version }}
+        OREACH_RELEASE_NOTES: ${{ inputs.release_notes }}
+        PYTHONUTF8: '1'
+      run: |
+        set -euo pipefail
+        project="$(cygpath -u "$GITHUB_ACTION_PATH")"
+        parity="$project/parity"
+        out=build/installer-parity
+        mkdir -p "$out"/{wpf,html,comparison}
+        python -m pip install --disable-pip-version-check -r "$parity/requirements.txt"
+        python -m playwright install chromium
+        python "$project/windows_installer.py" --version "$VERSION" --ui-only --output build/installer-ui
+        build/installer-ui/Chenova.Installer.exe --export-screenshots "$out/wpf"
+        python "$parity/capture_html.py" --prototype "$parity/prototype.html" --output "$out/html" --release-notes "$project/build/windows-installer/generated/release-notes.json"
+        python "$parity/compare_screenshots.py" --wpf "$out/wpf" --html "$out/html" --output "$out/comparison"

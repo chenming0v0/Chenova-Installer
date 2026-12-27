@@ -1,0 +1,64 @@
+name: 02 · 安装项目
+run-name: 安装项目 · ${{ inputs.target }} · ${{ inputs.version }}
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: 选择输出
+        type: choice
+        options: [安装器, 安装器截图]
+        default: 安装器
+      version:
+        description: 总仓已发布的客户端版本（不带 v）
+        required: true
+        default: 0.5-beta.8
+        type: string
+      release_notes:
+        description: 升级说明（留空读取对应版本的发布说明）
+        type: string
+permissions:
+  contents: read
+jobs:
+  windows:
+    name: Windows 安装项目
+    runs-on: windows-2022
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: 下载指定版本的 Windows 便携包
+        if: inputs.target == '安装器'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          repo=chenming0v0/MoFo-Remote
+          gh release download "v$VERSION" -R "$repo" -p "Chenova-Oreach-v$VERSION-windows-x64-portable.zip" -O portable.zip
+          python -m zipfile -e portable.zip build/beta-image
+      - name: 读取同版本发布说明
+        if: inputs.release_notes == ''
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          if gh release view "v$VERSION" -R chenming0v0/MoFo-Remote --json body --jq .body > release.md; then
+            echo 'OREACH_RELEASE_NOTES_FILE=release.md' >> "$GITHUB_ENV"
+          fi
+      - name: 生成安装器或截图
+        uses: ./
+        with:
+          version: ${{ inputs.version }}
+          screenshots: ${{ inputs.target == '安装器截图' }}
+          release_notes: ${{ inputs.release_notes }}
+      - name: 上传安装项目产物
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: installer-${{ inputs.target }}-${{ github.run_id }}
+          path: ${{ inputs.target == '安装器截图' && 'build/installer-parity/' || 'dist/*.exe' }}
+          compression-level: 0
+          if-no-files-found: error

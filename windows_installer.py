@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 """从完整 Windows 应用目录构建原生 WPF、MSI 和 WiX Burn 安装包。"""
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 import json
 import os
 from pathlib import Path
@@ -271,19 +272,24 @@ def build(image, output, version, ui_only=False):
         return ui
     payload = harvest_payload(image, generated / 'Payload.wxs')
     harvest_bootstrapper(ui, generated / 'BootstrapperPayloads.wxs')
-    packages = {}
-    for scope in ('perMachine', 'perUser'):
+
+    def build_msi(scope):
         destination = work / scope
         # 每次构建的 MSI 都是独立产品，重打包时由 UpgradeCode 接管旧版。
         code = str(uuid.uuid4())
         run(['dotnet', 'build', str(ROOT / 'Package/Package.wixproj'), '-c', 'Release',
              f'-p:InstallScope={scope}', f'-p:ProductVersion={numeric}', f'-p:DisplayVersion={version}',
              f'-p:ProductCode={code}', '-t:Rebuild', f'-p:PayloadDirectory={image.resolve()}', f'-p:GeneratedDirectory={generated}',
+             f'-p:BaseIntermediateOutputPath={destination / "obj"}{os.sep}',
              f'-p:OutputPath={destination}{os.sep}', '--verbosity', 'minimal'], logs, f'build-msi-{scope}')
         package = destination / f'Chenova-Oreach-{scope}.msi'
         if not package.is_file() or package.stat().st_size == 0:
             raise RuntimeError(f'未生成 MSI：{package}')
-        packages[scope] = package
+        return scope, package
+
+    # 两种安装范围共用只读载荷，各自生成中间文件和安装包。
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        packages = dict(pool.map(build_msi, ('perMachine', 'perUser')))
     name = f'Chenova-Oreach-v{version}-windows-x64-setup'
     run(['dotnet', 'build', str(ROOT / 'Bundle/Bundle.wixproj'), '-c', 'Release',
          f'-p:ProductVersion={numeric}', f'-p:DisplayVersion={version}', f'-p:ProductNumericVersion={numeric}', f'-p:PayloadBytes={payload["bytes"]}',

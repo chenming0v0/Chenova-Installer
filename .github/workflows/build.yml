@@ -22,7 +22,7 @@ jobs:
   windows:
     name: Windows 安装项目
     runs-on: windows-2022
-    timeout-minutes: 25
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
         with:

@@ -2,12 +2,17 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:ui="clr-namespace:Chenova.Installer.UI"
+        xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
         Title="辰夕易达 安装程序" Icon="Assets/oreach.ico" Width="1080" Height="700" MinWidth="860" MinHeight="600"
-        WindowStyle="None" ResizeMode="CanResize" AllowsTransparency="True" Background="Transparent"
+        WindowStyle="None" ResizeMode="CanResize" AllowsTransparency="False" Background="Transparent"
         WindowStartupLocation="CenterScreen" FontFamily="Microsoft YaHei UI, Segoe UI" FontSize="13"
         Foreground="White" KeyboardNavigation.TabNavigation="Cycle" UseLayoutRounding="True" SnapsToDevicePixels="True"
         PreviewKeyDown="Window_PreviewKeyDown" Closing="Window_Closing"
         PreviewMouseMove="Window_PreviewMouseMove" PreviewGotKeyboardFocus="Window_PreviewGotKeyboardFocus">
+  <shell:WindowChrome.WindowChrome>
+    <!-- The 45-DIP caption plus the 8-DIP top resize band gives a 53-DIP non-client top area. -->
+    <shell:WindowChrome CaptionHeight="45" ResizeBorderThickness="8" CornerRadius="18" GlassFrameThickness="0" UseAeroCaptionButtons="False" />
+  </shell:WindowChrome.WindowChrome>
   <Window.Resources>
     <ResourceDictionary>
       <ResourceDictionary.MergedDictionaries>
@@ -15,6 +20,7 @@
         <ResourceDictionary Source="Views/LicenseText.xaml" />
         <ResourceDictionary Source="Views/InstallerPages.xaml" />
       </ResourceDictionary.MergedDictionaries>
+
       <Style x:Key="ModalBackdropStyle" TargetType="Grid">
         <Style.Triggers>
           <DataTrigger Binding="{Binding HasModal}" Value="True">
@@ -29,9 +35,9 @@
   </Window.Resources>
   <Border x:Name="WindowSurface" Background="{StaticResource ShellBrush}" CornerRadius="18"
           BorderBrush="#17FFFFFF" BorderThickness="1" SizeChanged="WindowSurface_SizeChanged">
-    <Grid>
+      <Grid>
       <Grid.RowDefinitions><RowDefinition Height="52" /><RowDefinition Height="*" /></Grid.RowDefinitions>
-      <Grid Grid.Row="0" IsEnabled="{Binding CanUsePage}" Background="Transparent" MouseLeftButtonDown="Titlebar_MouseLeftButtonDown"
+      <Grid Grid.Row="0" IsEnabled="{Binding CanUsePage}" Background="Transparent"
             Style="{StaticResource ModalBackdropStyle}">
         <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
         <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="17,0,0,0" IsHitTestVisible="False">
@@ -42,7 +48,7 @@
           <Border CornerRadius="10" Padding="3" Background="#0AFFFFFF" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" Margin="0,0,8,0"
                   Visibility="{Binding IsPreview, Converter={StaticResource BoolToVisibility}}">
             <StackPanel Orientation="Horizontal">
-              <Button Content="安装" Command="{Binding PreviewModeCommand}" CommandParameter="install" Style="{StaticResource InstallPreviewTabStyle}" AutomationProperties.Name="预览安装场景；按 Shift+F10 可选择预览页面" ToolTip="右键或按 Shift+F10 选择预览页面">
+              <Button Content="安装" Command="{Binding PreviewModeCommand}" CommandParameter="install" Style="{StaticResource InstallPreviewTabStyle}" AutomationProperties.Name="预览安装场景；按 Shift+F10 可选择预览页面" ToolTip="右键或按 Shift+F10 选择预览页面" shell:WindowChrome.IsHitTestVisibleInChrome="True">
                 <Button.ContextMenu>
                   <ContextMenu DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
                     <MenuItem Header="欢迎" Command="{Binding PreviewSceneCommand}" CommandParameter="welcome" />
@@ -58,14 +64,14 @@
                   </ContextMenu>
                 </Button.ContextMenu>
               </Button>
-              <Button Content="升级" Command="{Binding PreviewModeCommand}" CommandParameter="upgrade" Style="{StaticResource UpgradePreviewTabStyle}" AutomationProperties.Name="预览升级场景" />
-              <Button Content="维护" Command="{Binding PreviewModeCommand}" CommandParameter="maintenance" Style="{StaticResource MaintenancePreviewTabStyle}" AutomationProperties.Name="预览维护场景" />
+              <Button Content="升级" Command="{Binding PreviewModeCommand}" CommandParameter="upgrade" Style="{StaticResource UpgradePreviewTabStyle}" AutomationProperties.Name="预览升级场景" shell:WindowChrome.IsHitTestVisibleInChrome="True" />
+              <Button Content="维护" Command="{Binding PreviewModeCommand}" CommandParameter="maintenance" Style="{StaticResource MaintenancePreviewTabStyle}" AutomationProperties.Name="预览维护场景" shell:WindowChrome.IsHitTestVisibleInChrome="True" />
             </StackPanel>
           </Border>
-          <Button Style="{StaticResource WindowButtonStyle}" Click="Minimize_Click" ToolTip="最小化" AutomationProperties.Name="最小化安装程序">
+          <Button Style="{StaticResource WindowButtonStyle}" Click="Minimize_Click" ToolTip="最小化" AutomationProperties.Name="最小化安装程序" shell:WindowChrome.IsHitTestVisibleInChrome="True">
             <Path Data="M 2,6 L 12,6" Stroke="#FF9CA0AA" StrokeThickness="1.4" Width="14" Height="12" />
           </Button>
-          <Button Style="{StaticResource CloseWindowButtonStyle}" Command="{Binding RequestCloseCommand}" Margin="6,0,0,0" ToolTip="关闭" AutomationProperties.Name="关闭安装程序">
+          <Button Style="{StaticResource CloseWindowButtonStyle}" Command="{Binding RequestCloseCommand}" Margin="6,0,0,0" ToolTip="关闭" AutomationProperties.Name="关闭安装程序" shell:WindowChrome.IsHitTestVisibleInChrome="True">
             <Path Data="M 2,2 L 10,10 M 10,2 L 2,10" Stroke="#FF9CA0AA" StrokeThickness="1.4" Width="12" Height="12" />
           </Button>
         </StackPanel>
@@ -134,7 +140,8 @@
       </Grid>
 
       <Grid x:Name="ModalHost" Grid.RowSpan="2" Background="#9E000000" Visibility="{Binding HasModal, Converter={StaticResource BoolToVisibility}}"
-            KeyboardNavigation.TabNavigation="Cycle" KeyboardNavigation.ControlTabNavigation="Cycle" FocusManager.IsFocusScope="True">
+            KeyboardNavigation.TabNavigation="Cycle" KeyboardNavigation.ControlTabNavigation="Cycle" FocusManager.IsFocusScope="True"
+            shell:WindowChrome.IsHitTestVisibleInChrome="True">
         <Grid Margin="224,52,0,0">
           <Border Width="520" MaxHeight="570" Margin="28" Padding="22,20" CornerRadius="18" Background="{StaticResource CardBrush}" BorderBrush="{StaticResource BorderStrongBrush}" BorderThickness="1"
                   HorizontalAlignment="Center" VerticalAlignment="Center">
@@ -180,7 +187,10 @@
           </Border>
         </Grid>
       </Grid>
-      <ResizeGrip Grid.RowSpan="2" Width="16" Height="16" VerticalAlignment="Bottom" HorizontalAlignment="Right" Margin="0,0,3,3" Opacity="0.45" ToolTip="调整窗口大小" />
+      <Border Grid.RowSpan="2" Width="16" Height="16" HorizontalAlignment="Left" VerticalAlignment="Top" Background="Transparent" shell:WindowChrome.ResizeGripDirection="TopLeft" />
+      <Border Grid.RowSpan="2" Width="13" Height="16" HorizontalAlignment="Right" VerticalAlignment="Top" Background="Transparent" shell:WindowChrome.ResizeGripDirection="TopRight" />
+      <Border Grid.RowSpan="2" Width="16" Height="16" HorizontalAlignment="Left" VerticalAlignment="Bottom" Background="Transparent" shell:WindowChrome.ResizeGripDirection="BottomLeft" />
+      <ResizeGrip Grid.RowSpan="2" Width="16" Height="16" VerticalAlignment="Bottom" HorizontalAlignment="Right" Margin="0,0,3,3" Opacity="0.45" ToolTip="调整窗口大小" Background="Transparent" shell:WindowChrome.ResizeGripDirection="BottomRight" />
       <Border Grid.RowSpan="2" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="224,0,0,82" Padding="16,9" CornerRadius="20"
               Background="{StaticResource CardAltBrush}" BorderBrush="{StaticResource BorderStrongBrush}" BorderThickness="1" IsHitTestVisible="False"
               Visibility="{Binding IsToastVisible, Converter={StaticResource BoolToVisibility}}">

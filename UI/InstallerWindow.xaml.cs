@@ -100,18 +100,6 @@ public partial class InstallerWindow : Window
 
     private void Minimize_Click(object sender, RoutedEventArgs args) => WindowState = WindowState.Minimized;
 
-    private void Titlebar_MouseLeftButtonDown(object sender, MouseButtonEventArgs args)
-    {
-        if (args.ChangedButton != MouseButton.Left || _viewModel.HasModal) return;
-        var source = args.OriginalSource as DependencyObject;
-        while (source is not null)
-        {
-            if (source is Button) return;
-            source = VisualTreeHelper.GetParent(source);
-        }
-        DragMove();
-    }
-
     private void Window_PreviewMouseMove(object sender, MouseEventArgs args) => SelectCreditFrom(args.OriginalSource);
 
     private void Window_PreviewGotKeyboardFocus(object sender, KeyboardFocusChangedEventArgs args) => SelectCreditFrom(args.NewFocus);
